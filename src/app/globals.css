@@ -15,6 +15,7 @@
   --task-soft: light-dark(#dfebfd, #17305a);
   --application: light-dark(#f47230, #e76624);
   --application-soft: light-dark(#fde6d9, #4a2818);
+  --success: light-dark(#17753a, #6fd598);
   --danger: light-dark(#bd2526, #ff8d8b);
   --danger-soft: light-dark(#fde0e0, #4d1f25);
 }
@@ -32,6 +33,7 @@
   --color-task-soft: var(--task-soft);
   --color-application: var(--application);
   --color-application-soft: var(--application-soft);
+  --color-success: var(--success);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --font-sans: var(--font-instrument), system-ui, sans-serif;
