@@ -1,8 +1,8 @@
 import "server-only";
 import { io } from "next/cache";
-import { asc, desc, getTableColumns, isNotNull, sql } from "drizzle-orm";
+import { asc, desc, eq, getTableColumns, isNotNull, sql } from "drizzle-orm";
 import { db } from ".";
-import { type Application, applications, tasks } from "./schema";
+import { type Application, applications, canvasItems, tasks } from "./schema";
 import { buildAgenda } from "@/lib/agenda";
 import { todayLocal } from "@/lib/dates";
 
@@ -26,7 +26,13 @@ export async function getAgenda() {
   await io();
   const today = todayLocal();
   const [allTasks, allApplications] = await Promise.all([
-    db.select().from(tasks),
+    db
+      .select({
+        ...getTableColumns(tasks),
+        fromCanvas: sql`${canvasItems.id} is not null`.mapWith(Boolean),
+      })
+      .from(tasks)
+      .leftJoin(canvasItems, eq(canvasItems.taskId, tasks.id)),
     getApplications(),
   ]);
   return {

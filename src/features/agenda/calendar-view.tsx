@@ -1,6 +1,7 @@
 "use client";
 
 import { Segmented } from "@/components/segmented";
+import { CanvasSyncButton } from "@/features/canvas/canvas-sync";
 import type { AgendaItem } from "@/lib/agenda";
 import { useUrlState } from "@/lib/use-url-state";
 import { AgendaList } from "./agenda-list";
@@ -12,12 +13,15 @@ export function CalendarView({ items, today }: { items: AgendaItem[]; today: str
   const [params, update] = useUrlState();
   const view = params.get("view") === "list" ? "list" : "month";
   const toggle = (
-    <Segmented
-      label="View"
-      options={VIEWS}
-      value={view}
-      onChange={(next) => update({ view: next === "month" ? null : next })}
-    />
+    <>
+      <CanvasSyncButton />
+      <Segmented
+        label="View"
+        options={VIEWS}
+        value={view}
+        onChange={(next) => update({ view: next === "month" ? null : next })}
+      />
+    </>
   );
 
   return view === "list" ? (

@@ -3,6 +3,7 @@
 export const TASK_TYPES = {
   assignment: "Assignment",
   exam: "Exam",
+  quiz: "Quiz",
   project: "Project",
   deliverable: "Deliverable",
   reading: "Reading",

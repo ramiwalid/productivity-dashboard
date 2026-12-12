@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { blob, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { CanvasTask } from "../features/canvas/planner";
 import {
   APPLICATION_STATUSES,
   APPLICATION_TYPES,
@@ -64,7 +65,17 @@ export const logos = sqliteTable("logos", {
   data: blob("data", { mode: "buffer" }).notNull(),
 });
 
-export type Task = typeof tasks.$inferSelect;
+/**
+ * Which task each Canvas item became, and how the item looked at the last sync.
+ * A row whose task is gone means you deleted it, so it isn't added again.
+ */
+export const canvasItems = sqliteTable("canvas_items", {
+  id: text("id").primaryKey(),
+  taskId: integer("task_id").notNull(),
+  synced: text("synced", { mode: "json" }).$type<CanvasTask>().notNull(),
+});
+
+export type Task = typeof tasks.$inferSelect & { fromCanvas: boolean };
 /** Descriptions are long, so they're loaded only when someone opens one. */
 export type Application = Omit<typeof applications.$inferSelect, "description"> & {
   hasDescription: boolean;
