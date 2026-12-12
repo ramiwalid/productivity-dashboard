@@ -62,7 +62,15 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     <EditorContext value={editor}>
       {children}
       {open?.kind === "task" && (
-        <Modal title={open.task ? "Edit task" : "New task"} onClose={close}>
+        <Modal
+          title={open.task ? "Edit task" : "New task"}
+          note={
+            open.task?.fromCanvas
+              ? "This is synced with Canvas. If the due date changes there, it changes here too. Deleting it only removes it from this app."
+              : undefined
+          }
+          onClose={close}
+        >
           <TaskForm task={open.task} date={open.date} onClose={close} />
         </Modal>
       )}

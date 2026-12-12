@@ -6,6 +6,24 @@ A personal dashboard for deadlines and job applications.
 - **Calendar:** assignments, exams, projects, deliverables and events, as a month or a list.
 - **Applications:** internships and full-time roles on a drag-and-drop board or in a sortable table. Paste a link to a job posting and the company, logo, role, location, pay and dates are filled in. Deadlines and interviews also appear on the calendar.
 
+## Connecting Canvas
+
+Assignments, quizzes, projects and other items with a due date can be added to your calendar from Canvas. Create a token in Canvas under Account, Settings, New Access Token, then add these lines to a file named `.env` and restart the app:
+
+```bash
+CANVAS_URL=https://yourschool.instructure.com
+CANVAS_ACCESS_TOKEN=your-token
+```
+
+The app syncs when you open it, every 15 minutes while it's in view, and when you press **Sync Canvas** on the calendar. It covers the last 30 days and the year ahead.
+
+- Work you submit in Canvas is checked off here. Nothing is ever changed in Canvas itself.
+- Your own edits are kept. A field is only updated when it changes in Canvas, such as an extended deadline.
+- A Canvas item you delete here stays deleted.
+- Work without a due date isn't included.
+
+The token works like a password. Git ignores `.env`, and the token is only ever sent to your Canvas address.
+
 ## Adding a job from its link
 
 Works with LinkedIn, Greenhouse, Lever, Ashby, Oracle, iCIMS, SmartRecruiters, Workable and most company career sites. When the details come from the posting's own data, the application is saved right away. When they had to be worked out from the page title or the link, you get a filled-in form to check first.
@@ -40,6 +58,7 @@ Next.js (App Router), React, TypeScript, Tailwind CSS, and Drizzle ORM on libSQL
 | --- | --- |
 | `src/app` | One folder per page |
 | `src/features` | The UI and server actions for tasks, applications and the calendar |
+| `src/features/canvas` | Syncing due dates from Canvas |
 | `src/features/job-import` | Reading job postings. To support another site, add a reader to `sources.ts` or `employer-pages.ts` |
 | `src/components` | Shared UI: navigation, dialogs, form fields |
 | `src/lib` | Dates, agenda building, validation, and the lists of types and statuses |

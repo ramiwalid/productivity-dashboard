@@ -16,6 +16,7 @@ const task = (values: Partial<Task>): Task => ({
   url: null,
   notes: null,
   createdAt: "",
+  fromCanvas: false,
   ...values,
 });
 
