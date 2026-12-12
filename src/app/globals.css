@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#edf1f8, #0a0f1a);
+  --surface: light-dark(#ffffff, #141b2b);
+  --hover: light-dark(#e8eef8, #202a41);
+  --line: light-dark(#d9e1ee, #29344d);
+  --ink: light-dark(#111a2c, #e9eef8);
+  --muted: light-dark(#53607a, #9dabc5);
+  --bar: light-dark(#12203f, #101829);
+  --brand: light-dark(#1f5fd0, #2560c8);
+  /* Data colors: blue is always a task, orange is always a job application. */
+  --task: light-dark(#257de0, #338ced);
+  --task-soft: light-dark(#dfebfd, #17305a);
+  --application: light-dark(#f47230, #e76624);
+  --application-soft: light-dark(#fde6d9, #4a2818);
+  --danger: light-dark(#bd2526, #ff8d8b);
+  --danger-soft: light-dark(#fde0e0, #4d1f25);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-bar: var(--bar);
+  --color-brand: var(--brand);
+  --color-task: var(--task);
+  --color-task-soft: var(--task-soft);
+  --color-application: var(--application);
+  --color-application-soft: var(--application-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+}
+
+@layer base {
+  /* Text and spacing grow with the window: 16px on phones, about 17px on a
+     laptop and 23px on a large monitor. Everything sized in rem follows. */
+  html {
+    font-size: clamp(1rem, 0.625rem + 0.5vw, 1.5rem);
+  }
+  * {
+    border-color: var(--line);
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--task);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border bg-surface;
+  }
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl border bg-surface px-4 text-base font-medium whitespace-nowrap transition-colors hover:bg-hover disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-transparent bg-brand text-white hover:bg-brand/85;
+  }
+  .btn-icon {
+    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-hover hover:text-ink;
+  }
+  .field {
+    @apply h-11 w-full rounded-xl border bg-surface px-3 text-base placeholder:text-muted/80 aria-invalid:border-danger;
+  }
+  select.field {
+    @apply appearance-none pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b88a3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.7rem center;
+    background-repeat: no-repeat;
+    background-size: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

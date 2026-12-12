@@ -1,0 +1,71 @@
+import { sql } from "drizzle-orm";
+import { blob, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  APPLICATION_STATUSES,
+  APPLICATION_TYPES,
+  PRIORITIES,
+  TASK_STATUSES,
+  TASK_TYPES,
+  keysOf,
+} from "../lib/options";
+
+// Calendar dates are "YYYY-MM-DD" and times "HH:MM", both in your local time.
+// Storing them as text means a due date never shifts with the timezone.
+
+const timestamp = (name: string) =>
+  text(name).notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`);
+
+export const tasks = sqliteTable(
+  "tasks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    title: text("title").notNull(),
+    type: text("type", { enum: keysOf(TASK_TYPES) }).notNull(),
+    /** The course, client or project this belongs to. */
+    context: text("context"),
+    dueDate: text("due_date").notNull(),
+    dueTime: text("due_time"),
+    priority: text("priority", { enum: keysOf(PRIORITIES) }).notNull(),
+    status: text("status", { enum: keysOf(TASK_STATUSES) }).notNull(),
+    url: text("url"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at"),
+  },
+  (table) => [index("tasks_due_date_idx").on(table.dueDate)],
+);
+
+export const applications = sqliteTable("applications", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  company: text("company").notNull(),
+  role: text("role").notNull(),
+  type: text("type", { enum: keysOf(APPLICATION_TYPES) }).notNull(),
+  status: text("status", { enum: keysOf(APPLICATION_STATUSES) }).notNull(),
+  location: text("location"),
+  salary: text("salary"),
+  url: text("url"),
+  /** Last day to apply. */
+  deadline: text("deadline"),
+  appliedDate: text("applied_date"),
+  nextStep: text("next_step"),
+  nextStepDate: text("next_step_date"),
+  nextStepTime: text("next_step_time"),
+  notes: text("notes"),
+  /** The posting's own text, kept because postings get taken down. */
+  description: text("description"),
+  postedDate: text("posted_date"),
+  logoId: text("logo_id"),
+  createdAt: timestamp("created_at"),
+  updatedAt: timestamp("updated_at"),
+});
+
+/** Company logos, stored once each and named by a hash of their contents. */
+export const logos = sqliteTable("logos", {
+  id: text("id").primaryKey(),
+  data: blob("data", { mode: "buffer" }).notNull(),
+});
+
+export type Task = typeof tasks.$inferSelect;
+/** Descriptions are long, so they're loaded only when someone opens one. */
+export type Application = Omit<typeof applications.$inferSelect, "description"> & {
+  hasDescription: boolean;
+};
