@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { applicationInput, fieldErrors, taskInput } from "./validation";
+import { applicationInput, fieldErrors, profileInput, taskInput } from "./validation";
 
 const task = {
   title: "Problem set",
@@ -63,4 +63,14 @@ test("imported postings can leave fields blank, and edits leave the import alone
   const edit = applicationInput.parse(application);
   expect(edit.description).toBeUndefined();
   expect(edit.logoId).toBeUndefined();
+});
+
+test("profile fields are optional but have to make sense", () => {
+  const blank = Object.fromEntries(Object.keys(profileInput.shape).map((key) => [key, ""]));
+  expect(Object.values(profileInput.parse(blank)).every((value) => value === null)).toBe(true);
+  const result = profileInput.safeParse({ ...blank, email: "me", github: "javascript:alert(1)" });
+  expect(Object.keys(fieldErrors(result.error!))).toEqual(["email", "github"]);
+  expect(profileInput.parse({ ...blank, linkedin: "linkedin.com/in/me" }).linkedin).toBe(
+    "https://linkedin.com/in/me",
+  );
 });

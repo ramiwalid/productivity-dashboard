@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CanvasError, canvasConfig, fetchPlanner } from "./fetch";
+import { canvasOrigin } from "./address";
+import { CanvasError, envAccess, fetchPlanner } from "./fetch";
 import { type CanvasLink, planChanges } from "./merge";
 import { type CanvasTask, courseName, readPlanner } from "./planner";
 
@@ -72,6 +73,18 @@ describe("readPlanner", () => {
     );
     expect(read({ html_url: "javascript:alert(1)" }).url).toBeNull();
   });
+});
+
+it.each([
+  ["https://njit.instructure.com/courses/5?x=1", "https://njit.instructure.com"],
+  [" canvas.school.edu ", "https://canvas.school.edu"],
+  ["http://canvas.school.edu", null],
+  ["javascript:alert(1)", null],
+  ["https://localhost:3000", null],
+  ["njit", null],
+  ["", null],
+])("reads the Canvas address in %j", (input, origin) => {
+  expect(canvasOrigin(input)).toBe(origin);
 });
 
 it("shortens course names", () => {
@@ -164,22 +177,22 @@ describe("fetching", () => {
   it("explains an expired token, and treats outages as temporary", async () => {
     const request = vi.spyOn(globalThis, "fetch");
     request.mockResolvedValueOnce(answer({}, { status: 401 }));
-    await expect(get()).rejects.toMatchObject({ needsFixing: true });
+    await expect(get()).rejects.toMatchObject({ wrong: "token" });
     request.mockResolvedValueOnce(answer({}, { status: 503 }));
-    await expect(get()).rejects.toMatchObject({ needsFixing: false });
+    await expect(get()).rejects.toMatchObject({ wrong: null });
     request.mockRejectedValueOnce(new TypeError("offline"));
-    await expect(get()).rejects.toMatchObject({ needsFixing: false });
+    await expect(get()).rejects.toMatchObject({ wrong: null });
   });
 
   it("reads the settings", () => {
     vi.stubEnv("CANVAS_URL", "");
     vi.stubEnv("CANVAS_ACCESS_TOKEN", "");
-    expect(canvasConfig()).toBeNull();
+    expect(envAccess()).toBeNull();
     vi.stubEnv("CANVAS_ACCESS_TOKEN", "t");
-    expect(canvasConfig).toThrow("CANVAS_URL");
+    expect(envAccess).toThrow("CANVAS_URL");
     vi.stubEnv("CANVAS_URL", "http://school.instructure.com");
-    expect(canvasConfig).toThrow("https");
+    expect(envAccess).toThrow("CANVAS_URL");
     vi.stubEnv("CANVAS_URL", "https://school.instructure.com/courses/5 ");
-    expect(canvasConfig()).toEqual({ origin: ORIGIN, token: "t" });
+    expect(envAccess()).toEqual({ origin: ORIGIN, token: "t" });
   });
 });

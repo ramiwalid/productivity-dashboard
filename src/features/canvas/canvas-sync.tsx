@@ -10,6 +10,8 @@ import {
   useState,
   useTransition,
 } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { type SyncResult, syncCanvas } from "./actions";
 
@@ -64,20 +66,34 @@ export function CanvasProvider({ children }: { children: ReactNode }) {
   return <CanvasContext value={{ result, pending, sync }}>{children}</CanvasContext>;
 }
 
+export function useCanvas(): Canvas {
+  const canvas = use(CanvasContext);
+  if (!canvas) throw new Error("useCanvas must be used inside CanvasProvider");
+  return canvas;
+}
+
 /** Shown on every page when syncing has stopped and needs something from you. */
 export function CanvasNotice() {
-  const result = use(CanvasContext)?.result;
+  const { result } = useCanvas();
+  const pathname = usePathname();
   if (result?.kind !== "failed" || !result.needsFixing) return null;
   return (
     <p role="alert" className="flex items-start gap-3 rounded-2xl bg-danger-soft px-5 py-3.5">
       <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
-      {result.message}
+      <span>
+        {result.message}{" "}
+        {pathname !== "/profile" && (
+          <Link href="/profile" className="font-semibold underline">
+            Fix it in your profile
+          </Link>
+        )}
+      </span>
     </p>
   );
 }
 
 export function CanvasSyncButton() {
-  const canvas = use(CanvasContext);
+  const { result, pending, sync } = useCanvas();
   const [outcome, setOutcome] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,8 +102,7 @@ export function CanvasSyncButton() {
     return () => clearTimeout(timer);
   }, [outcome]);
 
-  if (!canvas?.result || canvas.result.kind === "off") return null;
-  const { result, pending, sync } = canvas;
+  if (!result || result.kind === "off") return null;
   const syncedAt =
     result.kind === "synced" &&
     new Date(result.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

@@ -2,7 +2,7 @@ import "server-only";
 import { io } from "next/cache";
 import { asc, desc, eq, getTableColumns, isNotNull, sql } from "drizzle-orm";
 import { db } from ".";
-import { type Application, applications, canvasItems, tasks } from "./schema";
+import { type Application, applications, canvasItems, profile, tasks } from "./schema";
 import { buildAgenda } from "@/lib/agenda";
 import { todayLocal } from "@/lib/dates";
 
@@ -40,6 +40,12 @@ export async function getAgenda() {
     items: buildAgenda(allTasks, allApplications, today),
     applications: allApplications,
   };
+}
+
+export async function getProfile() {
+  await io();
+  const [row] = await db.select().from(profile);
+  return row;
 }
 
 /** Course and project names already in use, for autocomplete. */

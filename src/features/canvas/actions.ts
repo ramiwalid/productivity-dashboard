@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { canvasItems, tasks } from "@/db/schema";
+import { canvasAccount, canvasItems, tasks } from "@/db/schema";
 import { addDays, todayLocal } from "@/lib/dates";
-import { CanvasError, canvasConfig, fetchPlanner } from "./fetch";
+import { canvasAccess } from "./account";
+import { canvasOrigin } from "./address";
+import { CanvasError, fetchAccountName, fetchPlanner } from "./fetch";
 import { planChanges } from "./merge";
 import { readPlanner } from "./planner";
 
@@ -38,14 +40,76 @@ export async function syncCanvas(force: boolean): Promise<SyncResult> {
   return result;
 }
 
+export type ConnectResult =
+  | { ok: true }
+  | { ok: false; field: "address" | "token"; message: string };
+
+/** Saves a Canvas login once Canvas has accepted it. */
+export async function connectCanvas(address: string, token: string): Promise<ConnectResult> {
+  const origin = canvasOrigin(String(address));
+  if (!origin) {
+    return {
+      ok: false,
+      field: "address",
+      message: "Enter your Canvas address, such as https://yourschool.instructure.com.",
+    };
+  }
+  const access = { origin, token: String(token).trim() };
+  // Anything else couldn't be a token, and can't go in a request either.
+  if (!/^[\x21-\x7e]+$/.test(access.token)) {
+    return { ok: false, field: "token", message: "Paste the token you copied from Canvas." };
+  }
+
+  let name: string | null;
+  try {
+    name = await fetchAccountName(access);
+  } catch (error) {
+    if (!(error instanceof CanvasError)) throw error;
+    return { ok: false, field: error.wrong ?? "address", message: error.message };
+  }
+
+  const previous = await canvasAccess().catch(() => null);
+  const [last] = await db.select().from(canvasAccount);
+  await settled();
+  // Item ids mean something else at another school, so let go of the old ones.
+  // The tasks themselves stay.
+  const before = previous?.origin ?? last?.origin;
+  if (before && before !== origin) await db.delete(canvasItems);
+  const row = { ...access, name };
+  await db
+    .insert(canvasAccount)
+    .values({ id: 1, ...row })
+    .onConflictDoUpdate({ target: canvasAccount.id, set: row });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Forgets the token and stops syncing. Tasks already added stay. */
+export async function disconnectCanvas() {
+  const access = await canvasAccess().catch(() => null);
+  const row = { origin: access?.origin ?? "", token: null, name: null };
+  await settled();
+  await db
+    .insert(canvasAccount)
+    .values({ id: 1, ...row })
+    .onConflictDoUpdate({ target: canvasAccount.id, set: row });
+  revalidatePath("/", "layout");
+}
+
+/** Waits out a sync that's using the old login, and makes the next one start fresh. */
+async function settled() {
+  await state.running;
+  state.syncedAt = undefined;
+}
+
 async function sync(): Promise<SyncResult> {
   try {
-    const config = canvasConfig();
-    if (!config) return { kind: "off" };
+    const access = await canvasAccess();
+    if (!access) return { kind: "off" };
 
     const today = todayLocal();
     const planner = await fetchPlanner(
-      config,
+      access,
       addDays(today, -DAYS_BACK),
       addDays(today, DAYS_AHEAD),
     );
@@ -55,7 +119,7 @@ async function sync(): Promise<SyncResult> {
       db.select({ id: tasks.id, status: tasks.status, notes: tasks.notes, url: tasks.url }).from(tasks),
     ]);
     const { add, adopt, update, remove } = planChanges(
-      readPlanner(planner, config.origin, now),
+      readPlanner(planner, access.origin, now),
       links,
       current,
       today,
@@ -102,7 +166,7 @@ async function sync(): Promise<SyncResult> {
     };
   } catch (error) {
     if (error instanceof CanvasError) {
-      return { kind: "failed", message: error.message, needsFixing: error.needsFixing };
+      return { kind: "failed", message: error.message, needsFixing: error.wrong !== null };
     }
     console.error("Canvas sync failed:", error);
     return { kind: "failed", message: "Canvas items couldn't be saved.", needsFixing: false };

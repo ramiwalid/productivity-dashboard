@@ -75,6 +75,31 @@ export const canvasItems = sqliteTable("canvas_items", {
   synced: text("synced", { mode: "json" }).$type<CanvasTask>().notNull(),
 });
 
+/** The Canvas login from the Profile page. One row at most. */
+export const canvasAccount = sqliteTable("canvas_account", {
+  id: integer("id").primaryKey(),
+  origin: text("origin").notNull(),
+  /** Empty after disconnecting, which also switches off a token in .env. */
+  token: text("token"),
+  name: text("name"),
+});
+
+/** Details about you. One row at most. */
+export const profile = sqliteTable("profile", {
+  id: integer("id").primaryKey(),
+  name: text("name"),
+  email: text("email"),
+  phone: text("phone"),
+  location: text("location"),
+  school: text("school"),
+  major: text("major"),
+  graduation: text("graduation"),
+  linkedin: text("linkedin"),
+  github: text("github"),
+  website: text("website"),
+});
+
+export type Profile = typeof profile.$inferSelect;
 export type Task = typeof tasks.$inferSelect & { fromCanvas: boolean };
 /** Descriptions are long, so they're loaded only when someone opens one. */
 export type Application = Omit<typeof applications.$inferSelect, "description"> & {

@@ -82,6 +82,19 @@ export const applicationInput = z
     message: "Add a date so this shows on your calendar",
   });
 
+export const profileInput = z.object({
+  name: shortText,
+  email: optional(z.email("Enter a valid email address")),
+  phone: shortText,
+  location: shortText,
+  school: shortText,
+  major: shortText,
+  graduation: shortText,
+  linkedin: url,
+  github: url,
+  website: url,
+});
+
 export type FieldErrors = Record<string, string>;
 export type SaveResult = { ok: true } | { ok: false; errors: FieldErrors };
 

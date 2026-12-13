@@ -5,15 +5,13 @@ A personal dashboard for deadlines and job applications.
 - **Dashboard:** the next two weeks at a glance, what's overdue and up next, and where your applications stand.
 - **Calendar:** assignments, exams, projects, deliverables and events, as a month or a list.
 - **Applications:** internships and full-time roles on a drag-and-drop board or in a sortable table. Paste a link to a job posting and the company, logo, role, location, pay and dates are filled in. Deadlines and interviews also appear on the calendar.
+- **Profile:** details about you, and your Canvas connection.
 
 ## Connecting Canvas
 
-Assignments, quizzes, projects and other items with a due date can be added to your calendar from Canvas. Create a token in Canvas under Account, Settings, New Access Token, then add these lines to a file named `.env` and restart the app:
+Assignments, quizzes, projects and other items with a due date can be added to your calendar from Canvas. Open **Profile** in the app and follow the steps there: enter your school's Canvas address, generate an access token in Canvas (profile picture, Profile, Settings, then New Access Token at the bottom), and paste it in.
 
-```bash
-CANVAS_URL=https://yourschool.instructure.com
-CANVAS_ACCESS_TOKEN=your-token
-```
+You can also set `CANVAS_URL` and `CANVAS_ACCESS_TOKEN` in a `.env` file (see `.env.example`). What you set on the Profile page wins.
 
 The app syncs when you open it, every 15 minutes while it's in view, and when you press **Sync Canvas** on the calendar. It covers the last 30 days and the year ahead.
 
@@ -22,7 +20,7 @@ The app syncs when you open it, every 15 minutes while it's in view, and when yo
 - A Canvas item you delete here stays deleted.
 - Work without a due date isn't included.
 
-The token works like a password. Git ignores `.env`, and the token is only ever sent to your Canvas address.
+The token works like a password. It's kept in `data/dashboard.db`, or in `.env` if you put it there. Git ignores both, and the token is only ever sent to your Canvas address. Treat copies of the database as private too.
 
 ## Adding a job from its link
 
@@ -57,7 +55,7 @@ Next.js (App Router), React, TypeScript, Tailwind CSS, and Drizzle ORM on libSQL
 | Path | What's there |
 | --- | --- |
 | `src/app` | One folder per page |
-| `src/features` | The UI and server actions for tasks, applications and the calendar |
+| `src/features` | The UI and server actions for tasks, applications, the calendar and your profile |
 | `src/features/canvas` | Syncing due dates from Canvas |
 | `src/features/job-import` | Reading job postings. To support another site, add a reader to `sources.ts` or `employer-pages.ts` |
 | `src/components` | Shared UI: navigation, dialogs, form fields |
